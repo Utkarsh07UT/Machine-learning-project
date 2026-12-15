@@ -109,11 +109,22 @@ export async function GET(request: Request) {
 
   const { todayStr, hourStr, nowMs } = getIstNow();
   const daysFromToday = daysBetween(targetDate, todayStr);
+  const rows = archive.cities[city] ?? [];
+  // Use the bundled record immediately when it already covers this date. The
+  // archive is static (and post-cutoff rows are estimates), while live-source
+  // calibration otherwise adds several seconds to every date change.
+  const hasExactArchiveRow = rows.some((row) => row[0] === targetDate);
 
   // Recent window (within 14 days of today and after official CPCB bulletin cutoff 2026-10-25):
   // calibrate Open-Meteo with live WAQI ground-station ratios so recent dates match Live Mode.
   // Official CPCB bulletins (<= 2026-10-25) remain untouched in Case 1.
-  if (coords && targetDate > "2026-10-25" && daysFromToday >= 0 && daysFromToday <= 14) {
+  if (
+    !hasExactArchiveRow &&
+    coords &&
+    targetDate > "2026-10-25" &&
+    daysFromToday >= 0 &&
+    daysFromToday <= 14
+  ) {
     try {
       const [lat, lon] = coords;
       const startDate = addDays(targetDate, -8);
@@ -162,7 +173,6 @@ export async function GET(request: Request) {
     }
   }
 
-  const rows = archive.cities[city] ?? [];
   // Binary search for exact targetDate
   let lo = 0;
   let hi = rows.length - 1;

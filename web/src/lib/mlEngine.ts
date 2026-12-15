@@ -475,34 +475,31 @@ export function forecastToTargetDate(bundle: ModelBundle, req: ForecastRequest) 
 
   for (let k = 1; k <= simSteps; k++) {
     const stepDate = addDays(observedDate, k);
-    const prevDate = addDays(observedDate, k - 1);
     let stepPols: Record<string, number>;
 
-    if (k === 1) {
-      stepPols = { ...initPols };
-    } else {
-      const liveDriver = forecastMap.get(prevDate);
-      const prevDt = new Date(`${prevDate}T00:00:00Z`);
-      const prevMonth = String(Number.isNaN(prevDt.getTime()) ? 1 : prevDt.getUTCMonth() + 1);
-      const prevDow = Number.isNaN(prevDt.getTime()) ? 0 : (prevDt.getUTCDay() + 6) % 7;
-      // Weekday traffic uptick vs weekend dip
-      const dowFactor = prevDow === 6 ? 0.94 : prevDow === 5 ? 0.97 : 1.02;
-      const monthClim = cityClim?.[prevMonth] ?? baseline;
+    const liveDriver = forecastMap.get(stepDate);
+    const stepDt = new Date(`${stepDate}T00:00:00Z`);
+    const stepMonth = String(Number.isNaN(stepDt.getTime()) ? 1 : stepDt.getUTCMonth() + 1);
+    const stepDow = Number.isNaN(stepDt.getTime()) ? 0 : (stepDt.getUTCDay() + 6) % 7;
+    const dowFactor = stepDow === 6 ? 0.94 : stepDow === 5 ? 0.97 : 1.02;
+    const monthClim = cityClim?.[stepMonth] ?? baseline;
 
-      if (liveDriver) {
-        stepPols = { ...prevPols };
-        for (const p of POLLUTANT_COLS) {
-          stepPols[p] = finiteOr(liveDriver[p], finiteOr(monthClim[p], baseline[p]));
-        }
-      } else {
-        // Exponential decay from current observation toward city's seasonal month median
-        const persist = Math.exp(-0.22 * (k - 1));
-        stepPols = {};
-        for (const p of POLLUTANT_COLS) {
-          const initV = initPols[p];
-          const climV = finiteOr(monthClim[p], baseline[p]) * dowFactor;
-          stepPols[p] = persist * initV + (1 - persist) * climV;
-        }
+    if (liveDriver) {
+      // Open-Meteo drivers are indexed by their forecast date, not the prior day.
+      // Using prevDate left the first forecast day on today's pollutants, making
+      // today's estimate and tomorrow's forecast effectively identical.
+      stepPols = { ...prevPols };
+      for (const p of POLLUTANT_COLS) {
+        stepPols[p] = finiteOr(liveDriver[p], finiteOr(monthClim[p], baseline[p]));
+      }
+    } else {
+      // Forecasts without a weather driver begin easing toward the target date's
+      // seasonal profile immediately, including the first day ahead.
+      const persist = Math.exp(-0.22 * k);
+      stepPols = {};
+      for (const p of POLLUTANT_COLS) {
+        const climV = finiteOr(monthClim[p], baseline[p]) * dowFactor;
+        stepPols[p] = persist * initPols[p] + (1 - persist) * climV;
       }
     }
 
