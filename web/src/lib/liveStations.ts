@@ -10,6 +10,12 @@ export function getIstNow(): { todayStr: string; hourStr: string; nowMs: number 
   return { todayStr: iso.slice(0, 10), hourStr: iso.slice(0, 16), nowMs: now.getTime() };
 }
 
+export function isValidIsoDate(dateStr: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
+  const date = new Date(`${dateStr}T00:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === dateStr;
+}
+
 export function addDays(dateStr: string, delta: number): string {
   const dt = new Date(`${dateStr}T00:00:00Z`);
   if (Number.isNaN(dt.getTime())) return dateStr;

@@ -10,6 +10,7 @@ import {
   fetchOpenMeteoDaily,
   fetchWaqiLive,
   getIstNow,
+  isValidIsoDate,
   type OmDay,
 } from "@/lib/liveStations";
 
@@ -83,8 +84,18 @@ const archive = historyArchiveJson as unknown as HistoryArchive;
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
+  const requestedDate = searchParams.get("date");
+  if (!requestedDate || !isValidIsoDate(requestedDate)) {
+    return NextResponse.json(
+      { error: "A valid date in YYYY-MM-DD format is required" },
+      { status: 400 }
+    );
+  }
+  const targetDate = requestedDate;
   const rawCity = searchParams.get("city") ?? "Delhi";
-  const targetDate = searchParams.get("date") ?? "2026-12-13";
+  if (!bundle.city_baselines[rawCity]) {
+    return NextResponse.json({ error: `Unknown city: ${rawCity}` }, { status: 400 });
+  }
   const city = bundle.city_baselines[rawCity] ? rawCity : bundle.cities[0];
   const base = bundle.city_baselines[city];
   const coords = bundle.city_coords?.[city];

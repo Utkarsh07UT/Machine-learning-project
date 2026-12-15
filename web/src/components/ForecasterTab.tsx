@@ -802,6 +802,8 @@ export function ForecasterTab({ bundle, monthlySeries, dateMax }: ForecasterTabP
                 liveStatus.source === "open-meteo-historical" ||
                 liveStatus.source === "waqi-calibrated-historical"
               ? `Historical Backtest • T−1: ${liveStatus.observedDate}`
+              : liveStatus.source === "historical-unavailable"
+              ? `Historical AQI unavailable for ${targetDate}`
               : liveStatus.source === "seasonal-climatology"
               ? `Seasonal Climatology • T−1: ${liveStatus.observedDate}`
               : liveStatus.source === "preset-scenario"
@@ -1300,11 +1302,13 @@ export function ForecasterTab({ bundle, monthlySeries, dateMax }: ForecasterTabP
         <div className="glass-panel rounded-2xl p-6">
           <div className="mb-4">
             <h3 className="text-base font-semibold text-white">
-              {city} — Live Recent vs. Multi-Day ML Trajectory
+              {city} — {isLiveMode ? "Live Recent" : "Historical / Backtest"} vs. Multi-Day ML Trajectory
             </h3>
             <p className="text-xs text-slate-400">
               {initialSyncing
                 ? "Waiting for live station history…"
+                : liveStatus.source === "historical-unavailable"
+                ? "Historical data could not be loaded. Choose another date or retry."
                 : `Recent AQI history + iterative ${bundle.regressor.name} forecast after ${effectiveObservedDate}`}
             </p>
           </div>

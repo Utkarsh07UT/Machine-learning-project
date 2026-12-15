@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import modelBundleJson from "@/data/model_bundle.json";
-import { getIstNow } from "@/lib/liveStations";
+import { getIstNow, isValidIsoDate } from "@/lib/liveStations";
 import {
   POLLUTANT_COLS,
   forecastToTargetDate,
@@ -22,7 +22,10 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as Partial<ForecastRequest>;
-    const city = body.city && bundle.city_baselines[body.city] ? body.city : bundle.cities[0];
+    if (body.city && !bundle.city_baselines[body.city]) {
+      return NextResponse.json({ error: `Unknown city: ${body.city}` }, { status: 400 });
+    }
+    const city = body.city ?? bundle.cities[0];
     const base = bundle.city_baselines[city];
     const basePols: Record<string, number> = {};
     for (const p of POLLUTANT_COLS) {
@@ -36,6 +39,19 @@ export async function POST(request: Request) {
     };
 
     const defaultTargetDate = getIstNow().todayStr;
+    const targetDate = body.targetDate ?? defaultTargetDate;
+    if (typeof targetDate !== "string" || !isValidIsoDate(targetDate)) {
+      return NextResponse.json(
+        { error: "targetDate must be a real calendar date in YYYY-MM-DD format" },
+        { status: 400 }
+      );
+    }
+    if (body.observedDate !== undefined && !isValidIsoDate(body.observedDate)) {
+      return NextResponse.json(
+        { error: "observedDate must be a real calendar date in YYYY-MM-DD format" },
+        { status: 400 }
+      );
+    }
 
     const safePollutants: Record<string, number> = { ...basePols };
     if (body.pollutants && typeof body.pollutants === "object") {
@@ -48,14 +64,8 @@ export async function POST(request: Request) {
 
     const req: ForecastRequest = {
       city,
-      targetDate:
-        typeof body.targetDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.targetDate)
-          ? body.targetDate
-          : defaultTargetDate,
-      observedDate:
-        typeof body.observedDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.observedDate)
-          ? body.observedDate
-          : undefined,
+      targetDate,
+      observedDate: body.observedDate,
       pollutants: safePollutants,
       lag1: typeof body.lag1 === "number" && Number.isFinite(body.lag1) ? body.lag1 : defaultLags.lag1,
       lag2: typeof body.lag2 === "number" && Number.isFinite(body.lag2) ? body.lag2 : defaultLags.lag2,
