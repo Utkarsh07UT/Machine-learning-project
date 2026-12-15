@@ -1,0 +1,7 @@
+Model,MAE,RMSE,R2,Best_Params
+XGBoost,17.033,26.573,0.8238,"{""model__subsample"": 0.8, ""model__reg_lambda"": 5.0, ""model__n_estimators"": 350, ""model__min_child_weight"": 3, ""model__max_depth"": 5, ""model__learning_rate"": 0.02, ""model__colsample_bytree"": 0.7}"
+Random Forest,17.054,26.817,0.8206,"{""model__n_estimators"": 160, ""model__min_samples_leaf"": 4, ""model__max_features"": 0.4, ""model__max_depth"": 10}"
+Linear Regression,17.453,27.14,0.8162,default
+SVR (SVM),17.43,27.218,0.8152,"{""model__gamma"": ""scale"", ""model__epsilon"": 5.0, ""model__C"": 25.0}"
+Decision Tree,18.17,28.638,0.7954,"{""model__max_depth"": 8, ""model__min_samples_leaf"": 20}"
+KNN,19.352,28.66,0.7951,"{""model__n_neighbors"": 31, ""model__weights"": ""distance""}"

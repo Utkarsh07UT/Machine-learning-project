@@ -1,0 +1,288 @@
+{
+  "dataset_rows_raw": 89353,
+  "dataset_cols_raw": 16,
+  "cities_count": 26,
+  "date_min": "2015-01-01",
+  "date_max": "2026-12-13",
+  "split_date": "2025-07-01",
+  "train_rows": 50826,
+  "test_rows": 13806,
+  "num_features_count": 37,
+  "imputation_winner": "Linear Interpolation",
+  "outlier_info": {
+    "aqi_iqr_upper_bound": 295.0,
+    "aqi_rows_above_iqr_bound": 5545,
+    "handling_strategy": "Clipped input pollutants to [0, train 99.8th percentile]; preserved all extreme AQI target values so severe pollution episodes remain evaluated.",
+    "pollutant_upper_caps": {
+      "PM2.5": 395.02,
+      "PM10": 644.01,
+      "NO": 139.35,
+      "NO2": 151.92,
+      "NOx": 171.82,
+      "NH3": 139.54,
+      "CO": 51.91,
+      "SO2": 220.82,
+      "O3": 166.25,
+      "Benzene": 46.22,
+      "Toluene": 81.39,
+      "Xylene": 26.68
+    }
+  },
+  "regression_results": [
+    {
+      "Model": "XGBoost",
+      "MAE": 17.033,
+      "RMSE": 26.573,
+      "R2": 0.8238,
+      "Best_Params": "{\"model__subsample\": 0.8, \"model__reg_lambda\": 5.0, \"model__n_estimators\": 350, \"model__min_child_weight\": 3, \"model__max_depth\": 5, \"model__learning_rate\": 0.02, \"model__colsample_bytree\": 0.7}"
+    },
+    {
+      "Model": "Random Forest",
+      "MAE": 17.054,
+      "RMSE": 26.817,
+      "R2": 0.8206,
+      "Best_Params": "{\"model__n_estimators\": 160, \"model__min_samples_leaf\": 4, \"model__max_features\": 0.4, \"model__max_depth\": 10}"
+    },
+    {
+      "Model": "Linear Regression",
+      "MAE": 17.453,
+      "RMSE": 27.14,
+      "R2": 0.8162,
+      "Best_Params": "default"
+    },
+    {
+      "Model": "SVR (SVM)",
+      "MAE": 17.43,
+      "RMSE": 27.218,
+      "R2": 0.8152,
+      "Best_Params": "{\"model__gamma\": \"scale\", \"model__epsilon\": 5.0, \"model__C\": 25.0}"
+    },
+    {
+      "Model": "Decision Tree",
+      "MAE": 18.17,
+      "RMSE": 28.638,
+      "R2": 0.7954,
+      "Best_Params": "{\"model__max_depth\": 8, \"model__min_samples_leaf\": 20}"
+    },
+    {
+      "Model": "KNN",
+      "MAE": 19.352,
+      "RMSE": 28.66,
+      "R2": 0.7951,
+      "Best_Params": "{\"model__n_neighbors\": 31, \"model__weights\": \"distance\"}"
+    }
+  ],
+  "classification_results": [
+    {
+      "Model": "XGBoost",
+      "Accuracy": 0.757,
+      "F1_Weighted": 0.7567,
+      "F1_Macro": 0.6417,
+      "Best_Params": "{\"model__subsample\": 0.9, \"model__n_estimators\": 180, \"model__min_child_weight\": 2, \"model__max_depth\": 4, \"model__learning_rate\": 0.06, \"model__colsample_bytree\": 0.9}"
+    },
+    {
+      "Model": "Random Forest",
+      "Accuracy": 0.7561,
+      "F1_Weighted": 0.755,
+      "F1_Macro": 0.6022,
+      "Best_Params": "{\"model__n_estimators\": 160, \"model__min_samples_leaf\": 3, \"model__max_features\": \"sqrt\", \"model__max_depth\": 12}"
+    },
+    {
+      "Model": "Decision Tree",
+      "Accuracy": 0.7424,
+      "F1_Weighted": 0.7416,
+      "F1_Macro": 0.6431,
+      "Best_Params": "{\"model__max_depth\": 6, \"model__min_samples_leaf\": 15}"
+    },
+    {
+      "Model": "Logistic Regression",
+      "Accuracy": 0.7352,
+      "F1_Weighted": 0.7334,
+      "F1_Macro": 0.5556,
+      "Best_Params": "{\"model__C\": 1.0}"
+    },
+    {
+      "Model": "SVC (SVM)",
+      "Accuracy": 0.7191,
+      "F1_Weighted": 0.7179,
+      "F1_Macro": 0.5902,
+      "Best_Params": "{\"model__gamma\": \"scale\", \"model__C\": 5.0}"
+    },
+    {
+      "Model": "KNN",
+      "Accuracy": 0.6953,
+      "F1_Weighted": 0.6941,
+      "F1_Macro": 0.5433,
+      "Best_Params": "{\"model__n_neighbors\": 15, \"model__weights\": \"distance\"}"
+    }
+  ],
+  "error_analysis": {
+    "best_regressor": "XGBoost",
+    "best_classifier": "XGBoost",
+    "top_10_features": [
+      {
+        "Feature": "AQI_lag_1",
+        "Importance": 0.39772
+      },
+      {
+        "Feature": "AQI_ewm_3",
+        "Importance": 0.35014
+      },
+      {
+        "Feature": "AQI_ewm_7",
+        "Importance": 0.08124
+      },
+      {
+        "Feature": "AQI_roll_mean_3",
+        "Importance": 0.03577
+      },
+      {
+        "Feature": "AQI_cpcb_prev1",
+        "Importance": 0.01653
+      },
+      {
+        "Feature": "City_Ahmedabad",
+        "Importance": 0.01091
+      },
+      {
+        "Feature": "PM2.5_prev1",
+        "Importance": 0.00732
+      },
+      {
+        "Feature": "PM25_diff_1",
+        "Importance": 0.00609
+      },
+      {
+        "Feature": "CO_prev1",
+        "Importance": 0.00581
+      },
+      {
+        "Feature": "AQI_roll_mean_7",
+        "Importance": 0.00529
+      }
+    ],
+    "season_rmse": {
+      "Winter": 31.419,
+      "Summer": 24.787,
+      "Monsoon": 21.328,
+      "Post-Monsoon": 31.284
+    },
+    "top_5_hardest_cities_rmse": {
+      "Gurugram": 50.639,
+      "Delhi": 41.449,
+      "Jorapokhar": 37.513,
+      "Amritsar": 36.605,
+      "Talcher": 33.694
+    },
+    "top_5_easiest_cities_rmse": {
+      "Aizawl": 14.876,
+      "Bengaluru": 11.098,
+      "Hyderabad": 9.872,
+      "Kochi": 9.799,
+      "Ernakulam": 9.485
+    },
+    "delhi_postmonsoon_winter_rmse": 45.597,
+    "delhi_severe_aqi_gt_400_mae": 64.798,
+    "confusion_matrix": [
+      [
+        2022,
+        705,
+        17,
+        0,
+        0,
+        0
+      ],
+      [
+        483,
+        5078,
+        746,
+        11,
+        0,
+        0
+      ],
+      [
+        18,
+        725,
+        2784,
+        206,
+        9,
+        2
+      ],
+      [
+        0,
+        11,
+        241,
+        396,
+        51,
+        0
+      ],
+      [
+        0,
+        2,
+        18,
+        101,
+        168,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        1,
+        7,
+        3
+      ]
+    ],
+    "best_classifier_per_class_report": {
+      "Good": {
+        "precision": 0.8014268727705113,
+        "recall": 0.7368804664723032,
+        "f1-score": 0.767799506360357,
+        "support": 2744.0
+      },
+      "Satisfactory": {
+        "precision": 0.7787149210243828,
+        "recall": 0.8037353592909149,
+        "f1-score": 0.7910273385777709,
+        "support": 6318.0
+      },
+      "Moderate": {
+        "precision": 0.731284475965327,
+        "recall": 0.7435897435897436,
+        "f1-score": 0.7373857767183154,
+        "support": 3744.0
+      },
+      "Poor": {
+        "precision": 0.5538461538461539,
+        "recall": 0.5665236051502146,
+        "f1-score": 0.5601131541725601,
+        "support": 699.0
+      },
+      "Very Poor": {
+        "precision": 0.7148936170212766,
+        "recall": 0.5813148788927336,
+        "f1-score": 0.6412213740458015,
+        "support": 289.0
+      },
+      "Severe": {
+        "precision": 0.6,
+        "recall": 0.25,
+        "f1-score": 0.35294117647058826,
+        "support": 12.0
+      },
+      "accuracy": 0.7569897146168333,
+      "macro avg": {
+        "precision": 0.6966943401046085,
+        "recall": 0.6136740088993183,
+        "f1-score": 0.6417480543908989,
+        "support": 13806.0
+      },
+      "weighted avg": {
+        "precision": 0.7574900771248825,
+        "recall": 0.7569897146168333,
+        "f1-score": 0.7566559673043641,
+        "support": 13806.0
+      }
+    }
+  }
+}

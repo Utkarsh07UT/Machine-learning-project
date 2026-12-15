@@ -1,0 +1,15 @@
+Method,Pollutant,MAE,RMSE
+Linear Interpolation,PM2.5,9.22,20.297
+Linear Interpolation,PM10,14.888,38.077
+Linear Interpolation,NO2,3.599,7.486
+Linear Interpolation,SO2,3.044,7.508
+Linear Interpolation,CO,0.377,2.51
+Linear Interpolation,O3,6.335,9.666
+Linear Interpolation,OVERALL,6.0,17.827
+Forward-Fill,PM2.5,12.439,25.79
+Forward-Fill,PM10,20.184,52.367
+Forward-Fill,NO2,4.83,9.587
+Forward-Fill,SO2,4.1,10.052
+Forward-Fill,CO,0.485,3.347
+Forward-Fill,O3,8.488,13.038
+Forward-Fill,OVERALL,8.09,24.028

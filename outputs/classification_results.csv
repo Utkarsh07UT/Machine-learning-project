@@ -1,0 +1,7 @@
+Model,Accuracy,F1_Weighted,F1_Macro,Best_Params
+XGBoost,0.757,0.7567,0.6417,"{""model__subsample"": 0.9, ""model__n_estimators"": 180, ""model__min_child_weight"": 2, ""model__max_depth"": 4, ""model__learning_rate"": 0.06, ""model__colsample_bytree"": 0.9}"
+Random Forest,0.7561,0.755,0.6022,"{""model__n_estimators"": 160, ""model__min_samples_leaf"": 3, ""model__max_features"": ""sqrt"", ""model__max_depth"": 12}"
+Decision Tree,0.7424,0.7416,0.6431,"{""model__max_depth"": 6, ""model__min_samples_leaf"": 15}"
+Logistic Regression,0.7352,0.7334,0.5556,"{""model__C"": 1.0}"
+SVC (SVM),0.7191,0.7179,0.5902,"{""model__gamma"": ""scale"", ""model__C"": 5.0}"
+KNN,0.6953,0.6941,0.5433,"{""model__n_neighbors"": 15, ""model__weights"": ""distance""}"
