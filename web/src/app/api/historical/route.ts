@@ -15,6 +15,12 @@ import {
 
 const bundle = modelBundleJson as unknown as ModelBundle;
 
+function calendarLags(days: OmDay[], targetDate: string, fallbackAqi: number) {
+  const byDate = new Map(days.map((day) => [day.day, day.aqi]));
+  const lagFor = (offset: number) => byDate.get(addDays(targetDate, -offset)) ?? fallbackAqi;
+  return { lag1: lagFor(1), lag2: lagFor(2), lag3: lagFor(3), lag7: lagFor(7) };
+}
+
 function sanitizeOpenMeteoHistoricalDay(
   day: OmDay,
   basePols: Record<string, number>
@@ -43,7 +49,6 @@ function buildOpenMeteoHistoricalResponse(
 ) {
   const dayList = rawDays.map((d) => sanitizeOpenMeteoHistoricalDay(d, basePols));
   const prior = dayList.filter((d) => d.day < targetDate);
-  const targetObs = dayList.find((d) => d.day === targetDate);
   if (prior.length < 7) return null;
   const prev = prior[prior.length - 1];
   return NextResponse.json({
@@ -51,16 +56,12 @@ function buildOpenMeteoHistoricalResponse(
     city,
     targetDate,
     observedDate: prev.day,
-    actualAqi: targetObs?.aqi ?? null,
+    // CAMS is modeled/reanalysis data, not an official ground observation.
+    actualAqi: null,
     pollutants: prev.pols,
-    lags: {
-      lag1: prior[prior.length - 1].aqi,
-      lag2: prior[prior.length - 2].aqi,
-      lag3: prior[prior.length - 3].aqi,
-      lag7: prior[prior.length - 7].aqi,
-    },
+    lags: calendarLags(dayList, targetDate, prev.aqi),
     recentHistory: prior.slice(-7).map((d) => ({ date: d.day, aqi: d.aqi })),
-    futureObserved: targetObs ? [{ date: targetObs.day, aqi: targetObs.aqi }] : [],
+    futureObserved: [],
   });
 }
 
@@ -123,33 +124,20 @@ export async function GET(request: Request) {
       if (waqi && allOmDays.length > 0) {
         const cal = calibrateWithWaqi(allOmDays, waqi, latestBasePols);
         const prior = cal.calibratedDays.filter((d) => d.day < targetDate);
-        const targetObs = cal.calibratedDays.find((d) => d.day === targetDate);
         if (prior.length >= 7) {
           const prev = prior[prior.length - 1];
-          const futureObserved = cal.calibratedDays
-            .filter((d) => d.day >= targetDate && d.day <= waqi.observedDate)
-            .map((d) => ({ date: d.day, aqi: d.aqi }));
 
           return NextResponse.json({
             source: "waqi-calibrated-historical",
             city,
             targetDate,
             observedDate: prev.day,
-            actualAqi: targetObs?.aqi ?? null,
+            // Calibrated Open-Meteo values remain estimates, not CPCB observations.
+            actualAqi: null,
             pollutants: prev.pols,
-            lags: {
-              lag1: prior[prior.length - 1].aqi,
-              lag2: prior[prior.length - 2].aqi,
-              lag3: prior[prior.length - 3].aqi,
-              lag7: prior[prior.length - 7].aqi,
-            },
+            lags: calendarLags(cal.calibratedDays, targetDate, prev.aqi),
             recentHistory: prior.slice(-7).map((d) => ({ date: d.day, aqi: d.aqi })),
-            futureObserved:
-              futureObserved.length > 0
-                ? futureObserved
-                : targetObs
-                  ? [{ date: targetObs.day, aqi: targetObs.aqi }]
-                  : [],
+            futureObserved: [],
           });
         }
       }
@@ -179,9 +167,23 @@ export async function GET(request: Request) {
     else hi = mid - 1;
   }
 
-  // Case 1: Exact historical record with contiguous prior days (T-1 .. T-7)
-  if (foundIdx >= 7 && daysBetween(rows[foundIdx - 1][0], targetDate) <= 3) {
-    const prev = rows[foundIdx - 1];
+  // Archive rows can have missing calendar days. Resolve lags by date instead
+  // of treating the previous row as T-1 (or seven rows back as T-7).
+  if (foundIdx >= 0) {
+    const target = rows[foundIdx];
+    const rowsByDate = new Map(rows.map((row) => [row[0], row]));
+    const exactPriorDays = Array.from({ length: 7 }, (_, i) => rowsByDate.get(addDays(targetDate, -(i + 1))));
+    const priorRecords = rows
+      .slice(0, foundIdx)
+      .slice(-7)
+      .map((r) => ({ date: r[0], aqi: r[1] }));
+    const latestPrior = rows
+      .slice(0, foundIdx)
+      .filter((r) => daysBetween(r[0], targetDate) > 0)
+      .at(-1);
+    // Use the nearest recorded day for pollutant inputs if T-1 is absent, and
+    // report its real date so the UI does not claim it was yesterday.
+    const prev = latestPrior ?? target;
     const prevDt = new Date(`${prev[0]}T00:00:00Z`);
     const prevMonth = String(Number.isNaN(prevDt.getTime()) ? 1 : prevDt.getUTCMonth() + 1);
     const clim = bundle.monthly_climatology?.[city]?.[prevMonth];
@@ -202,26 +204,27 @@ export async function GET(request: Request) {
       O3: prev[7] ?? seasonalPols.O3,
     };
     const pols = prev[2] === null || prev[3] === null ? enforcePm10Floor(rawPols) : rawPols;
-    const recent = rows.slice(Math.max(0, foundIdx - 7), foundIdx).map((r) => ({
-      date: r[0],
-      aqi: r[1],
-    }));
-    const futureObserved = rows
-      .slice(foundIdx, Math.min(rows.length, foundIdx + 14))
-      .map((r) => ({ date: r[0], aqi: r[1] }));
+    const recent = priorRecords;
+    const isOfficialObservation = targetDate <= "2026-10-25";
+    const futureObserved = isOfficialObservation
+      ? rows
+          .slice(foundIdx, Math.min(rows.length, foundIdx + 14))
+          .filter((r) => r[0] <= "2026-10-25")
+          .map((r) => ({ date: r[0], aqi: r[1] }))
+      : [];
 
     return NextResponse.json({
       source: "historical-archive",
       city,
       targetDate,
       observedDate: prev[0],
-      actualAqi: rows[foundIdx][1],
+      actualAqi: isOfficialObservation ? target[1] : null,
       pollutants: pols,
       lags: {
-        lag1: rows[foundIdx - 1][1],
-        lag2: rows[foundIdx - 2][1],
-        lag3: rows[foundIdx - 3][1],
-        lag7: rows[foundIdx - 7][1],
+        lag1: exactPriorDays[0]?.[1] ?? prev[1],
+        lag2: exactPriorDays[1]?.[1] ?? prev[1],
+        lag3: exactPriorDays[2]?.[1] ?? prev[1],
+        lag7: exactPriorDays[6]?.[1] ?? prev[1],
       },
       recentHistory: recent,
       futureObserved,

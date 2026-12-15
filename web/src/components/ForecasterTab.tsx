@@ -246,7 +246,8 @@ export function ForecasterTab({ bundle, monthlySeries, dateMax }: ForecasterTabP
   const syncLiveCity = async (
     targetCity: string,
     targetStationId = "city-average",
-    refresh = false
+    refresh = false,
+    preserveTargetDate = false
   ) => {
     abortControllerRef.current?.abort();
     const seq = ++fetchSeqRef.current;
@@ -327,7 +328,7 @@ export function ForecasterTab({ bundle, monthlySeries, dateMax }: ForecasterTabP
         setLag2(nextLags.lag2);
         setLag3(nextLags.lag3);
         setLag7(nextLags.lag7);
-        if (data.targetDate) setTargetDate(data.targetDate);
+        if (data.targetDate && !preserveTargetDate) setTargetDate(data.targetDate);
         setRecentHistory(rHist);
         setLiveForecastDays(fDays);
         setLiveAnchor({
@@ -432,6 +433,9 @@ export function ForecasterTab({ bundle, monthlySeries, dateMax }: ForecasterTabP
       abortControllerRef.current = controller;
 
       setSyncingLive(true);
+      setActualHistoricalAqi(null);
+      setFutureObserved([]);
+      setRecentHistory([]);
       try {
         const res = await fetch(
           `/api/historical?city=${encodeURIComponent(city)}&date=${encodeURIComponent(nextDate)}`,
@@ -466,9 +470,26 @@ export function ForecasterTab({ bundle, monthlySeries, dateMax }: ForecasterTabP
             source: data.source ?? "historical-archive",
             observedDate: data.observedDate ?? nextDate,
           });
+        } else if (fetchSeqRef.current === seq) {
+          throw new Error("Historical AQI request failed");
         }
       } catch {
-        // Ignore aborted requests or fallback silently if request fails
+        if (fetchSeqRef.current === seq) {
+          const b = bundle.city_baselines[city];
+          const basePols = b.latest_pollutants ?? b;
+          const fallbackLags = b.latest_lags ?? {
+            lag1: Math.round(b.AQI),
+            lag2: Math.round(b.AQI),
+            lag3: Math.round(b.AQI),
+            lag7: Math.round(b.AQI),
+          };
+          setPollutants(Object.fromEntries(POLLUTANT_COLS.map((p) => [p, basePols[p] ?? b[p]])));
+          setLag1(fallbackLags.lag1);
+          setLag2(fallbackLags.lag2);
+          setLag3(fallbackLags.lag3);
+          setLag7(fallbackLags.lag7);
+          setLiveStatus({ source: "historical-unavailable", observedDate: "" });
+        }
       } finally {
         if (fetchSeqRef.current === seq) {
           setSyncingLive(false);
@@ -510,6 +531,11 @@ export function ForecasterTab({ bundle, monthlySeries, dateMax }: ForecasterTabP
       } else {
         setFutureObserved([]);
         setActualHistoricalAqi(null);
+        if (nextDate > anchorToday) {
+          // If live mode never produced a snapshot, refresh it before showing a
+          // future forecast so values from the last historical date cannot stick.
+          void syncLiveCity(city, stationId, false, true);
+        }
       }
     }
   };
@@ -1275,7 +1301,7 @@ export function ForecasterTab({ bundle, monthlySeries, dateMax }: ForecasterTabP
             <p className="text-xs text-slate-400">
               {initialSyncing
                 ? "Waiting for live station history…"
-                : `Observed past 7 days + iterative ${bundle.regressor.name} forecast after ${effectiveObservedDate}`}
+                : `Recent AQI history + iterative ${bundle.regressor.name} forecast after ${effectiveObservedDate}`}
             </p>
           </div>
           <div className="h-64 w-full">
@@ -1301,7 +1327,7 @@ export function ForecasterTab({ bundle, monthlySeries, dateMax }: ForecasterTabP
                   <Line
                     type="monotone"
                     dataKey="observed"
-                    name="Observed AQI"
+                    name="AQI History / Estimate"
                     stroke="#38bdf8"
                     strokeWidth={2.3}
                     dot={{ r: 3 }}
