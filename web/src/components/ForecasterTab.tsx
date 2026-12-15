@@ -445,6 +445,9 @@ export function ForecasterTab({ bundle, monthlySeries, dateMax }: ForecasterTabP
         if (res.ok) {
           const data = await res.json();
           if (fetchSeqRef.current !== seq) return;
+          if (data.targetDate && data.targetDate !== nextDate) {
+            throw new Error("Historical AQI response date did not match the selection");
+          }
           const b = bundle.city_baselines[city];
           const nextMap: Record<string, number> = {};
           for (const p of POLLUTANT_COLS) {
@@ -777,6 +780,7 @@ export function ForecasterTab({ bundle, monthlySeries, dateMax }: ForecasterTabP
     : 0;
   const pm10Bucket = aqiToBucket(pm10SubIdx);
   const pm10Conc = Number.isFinite(pollutants["PM10"]) ? Math.max(0, pollutants["PM10"]) : 0;
+  const isRefreshingForecast = initialSyncing || syncingLive;
 
   const liveTileCount =
     3 + (hasIndividualStation ? 1 : 0) + (actualHistoricalAqi !== null ? 1 : 0);
@@ -1093,7 +1097,7 @@ export function ForecasterTab({ bundle, monthlySeries, dateMax }: ForecasterTabP
           <div
             className="glass-panel rounded-2xl p-6 transition-all"
             style={{
-              boxShadow: initialSyncing
+              boxShadow: isRefreshingForecast
                 ? "0 0 42px -16px rgba(56, 189, 248, 0.35)"
                 : `0 0 42px -16px ${bucketMeta.color}`,
             }}
@@ -1101,7 +1105,7 @@ export function ForecasterTab({ bundle, monthlySeries, dateMax }: ForecasterTabP
             <div className="flex items-center justify-between">
               <div>
                 <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  {initialSyncing
+                  {isRefreshingForecast
                     ? `Syncing Forecast • ${city}`
                     : targetDate === liveToday
                     ? `Today Forecast • ${city} (${targetDate})`
@@ -1111,7 +1115,7 @@ export function ForecasterTab({ bundle, monthlySeries, dateMax }: ForecasterTabP
                 </div>
                 <div className="text-xs text-slate-500">
                   Regressor: {bundle.regressor.name}
-                  {apiLatency !== null && !initialSyncing && (
+                  {apiLatency !== null && !isRefreshingForecast && (
                     <span className="font-mono-num ml-2 text-emerald-400">• {apiLatency} ms API</span>
                   )}
                 </div>
@@ -1123,18 +1127,18 @@ export function ForecasterTab({ bundle, monthlySeries, dateMax }: ForecasterTabP
                     deltaVsLag1 >= 0 ? "text-rose-400" : "text-emerald-400"
                   }`}
                 >
-                  {initialSyncing
+                  {isRefreshingForecast
                     ? "—"
                     : `${deltaVsLag1 >= 0 ? "+" : ""}${deltaVsLag1.toFixed(1)}`}
                 </span>
               </div>
             </div>
 
-            {initialSyncing ? (
+            {isRefreshingForecast ? (
               <div className="flex h-48 flex-col items-center justify-center gap-3 text-center">
                 <RefreshCw className="h-7 w-7 animate-spin text-sky-400" />
                 <div className="text-sm font-medium text-slate-300">
-                  Fetching live WAQI ground monitors &amp; CPCB calibration…
+                  Loading AQI and pollutant data for {targetDate}…
                 </div>
               </div>
             ) : (
